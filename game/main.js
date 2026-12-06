@@ -133,6 +133,20 @@ function restartGame() {
   state = buildInitialState();
 }
 
+function computeOverviewCamera(world, vw, vh) {
+  // Fit all 14 sites inside the open central corridor between side HUD panels
+  const leftPad = Math.min(290, vw * 0.24);
+  const rightPad = Math.min(376, vw * 0.30);
+  const topPad = 48;
+  const bottomPad = 148;
+  const openW = Math.max(320, vw - leftPad - rightPad);
+  const openH = Math.max(240, vh - topPad - bottomPad);
+  const zoom = Math.min(openW / (world.width * 0.88), openH / (world.height * 0.88));
+  const x = world.width * 0.5 - ((leftPad - rightPad) * 0.5) / zoom;
+  const y = world.height * 0.5 - ((topPad - bottomPad) * 0.5) / zoom;
+  return { x, y, zoom };
+}
+
 function applyShotPreset(preset) {
   if (!preset) return;
   const byId = (id) => state.world.sites.find((s) => s.id === id);
@@ -143,46 +157,50 @@ function applyShotPreset(preset) {
     }
     const target = byId('beryl');
     state.selectedSiteId = target.id;
-    state.ship.x = 1520;
-    state.ship.y = 1230;
-    state.ship.angle = -0.14;
-    state.ship.vx = 140;
-    state.ship.vy = -22;
+    state.ship.x = 1525;
+    state.ship.y = 1145;
+    state.ship.angle = 0.36;
+    state.ship.vx = 145;
+    state.ship.vy = 54;
     state.ship.fuel = 74;
     state.ship.hull = 92;
     state.ship.thrustLevel = 1;
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 28; i++) {
       state.ship.trail.push({
-        x: state.ship.x - (24 - i) * 7,
-        y: state.ship.y + Math.sin(i * 0.2) * 10 + (24 - i) * 1.4,
-        speed: 140
+        x: state.ship.x - (28 - i) * 7.2,
+        y: state.ship.y - (28 - i) * 2.5 + Math.sin(i * 0.22) * 11,
+        speed: 155
       });
     }
-    state.camera.x = 1580;
-    state.camera.y = 1140;
+    state.camera.x = 1480;
+    state.camera.y = 1175;
+    state.camera.zoom = 0.92;
   } else if (preset === 'scan') {
     for (const id of ['aethelgard', 'verdant', 'kestrel']) {
       recordDiscovery(state.log, byId(id), state.ship, true);
     }
     const cinder = byId('cinder');
     recordDiscovery(state.log, cinder, state.ship, false);
-    state.selectedSiteId = 'sunken';
-    state.ship.x = cinder.x - 108;
-    state.ship.y = cinder.y + 62;
+    state.selectedSiteId = cinder.id;
+    state.ship.x = cinder.x - 115;
+    state.ship.y = cinder.y + 66;
     state.ship.angle = Math.atan2(cinder.y - state.ship.y, cinder.x - state.ship.x);
     state.ship.fuel = 68;
     state.ship.hull = 88;
+    state.ship.surveyBeam.active = true;
+    state.ship.surveyBeam.site = cinder;
+    state.ship.surveyBeam.progress = 0.6;
     state.ship.scanWave = {
       active: true,
       x: state.ship.x,
       y: state.ship.y,
       radius: 175,
       maxRadius: 420,
-      alpha: 0.72
+      alpha: 0.78
     };
-    cinder.echoPulse = 0.65;
-    state.camera.x = cinder.x - 30;
-    state.camera.y = cinder.y + 10;
+    cinder.echoPulse = 0.78;
+    state.camera.x = cinder.x - 110;
+    state.camera.y = cinder.y + 15;
   } else if (preset === 'map') {
     for (const id of ['aethelgard', 'verdant', 'kestrel', 'cinder', 'sunken']) {
       recordDiscovery(state.log, byId(id), state.ship, true);
@@ -194,21 +212,25 @@ function applyShotPreset(preset) {
     state.ship.hull = 84;
     state.selectedSiteId = 'oakhaven';
     state.mapOverview = true;
-    state.camera.x = state.world.width * 0.5;
-    state.camera.y = state.world.height * 0.5;
-    state.camera.zoom = Math.min((window.innerWidth - 90) / state.world.width, (window.innerHeight - 90) / state.world.height);
+    const ov = computeOverviewCamera(state.world, window.innerWidth, window.innerHeight);
+    state.camera.x = ov.x;
+    state.camera.y = ov.y;
+    state.camera.zoom = ov.zoom;
   } else if (preset === 'complete') {
     for (const site of state.world.sites) {
       recordDiscovery(state.log, site, state.ship, true);
     }
     const chronos = byId('chronos');
-    state.ship.x = chronos.x - 115;
-    state.ship.y = chronos.y + 45;
+    state.selectedSiteId = null;
+    state.ship.x = chronos.x - 140;
+    state.ship.y = chronos.y + 65;
+    state.ship.angle = -0.25;
     state.ship.fuel = 64;
     state.ship.hull = 89;
     state.phase = 'won';
-    state.camera.x = chronos.x - 40;
-    state.camera.y = chronos.y;
+    state.camera.x = 2740;
+    state.camera.y = 1100;
+    state.camera.zoom = 0.84;
   }
 }
 
@@ -382,11 +404,10 @@ function frame(now) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   if (!shotPreset) {
-    const targetZoom = state.mapOverview
-      ? Math.min((vw - 90) / state.world.width, (vh - 90) / state.world.height)
-      : 1;
-    const targetX = state.mapOverview ? state.world.width * 0.5 : state.ship.x;
-    const targetY = state.mapOverview ? state.world.height * 0.5 : state.ship.y;
+    const ov = computeOverviewCamera(state.world, vw, vh);
+    const targetZoom = state.mapOverview ? ov.zoom : 1;
+    const targetX = state.mapOverview ? ov.x : state.ship.x;
+    const targetY = state.mapOverview ? ov.y : state.ship.y;
 
     state.camera.x += (targetX - state.camera.x) * Math.min(1, dt * 8);
     state.camera.y += (targetY - state.camera.y) * Math.min(1, dt * 8);
@@ -403,8 +424,8 @@ function frame(now) {
   drawSectorGrid(ctx, state.world, state.mapOverview);
   const selectedSite = state.world.sites.find((s) => s.id === state.selectedSiteId) || null;
   drawRouteGuidance(ctx, state.world, state.ship, selectedSite, state.mapOverview);
-  drawStarsAndCorona(ctx, state.world, state.ship, state.elapsed);
-  drawSolarStorms(ctx, state.world, state.elapsed, state.ship.stormTelemetry);
+  drawStarsAndCorona(ctx, state.world, state.ship, state.elapsed, state.mapOverview);
+  drawSolarStorms(ctx, state.world, state.elapsed, state.ship.stormTelemetry, state.mapOverview);
   drawPlanets(ctx, state.world, state.ship, state.selectedSiteId, state.hoveredSiteId, state.elapsed, state.mapOverview);
   drawShip(ctx, state.ship, state.elapsed);
   ctx.restore();

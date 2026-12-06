@@ -243,7 +243,7 @@ html, body {
 #hud-log {
   top: 14px;
   right: 14px;
-  width: 318px;
+  width: 358px;
   padding: 12px 14px;
 }
 
@@ -276,14 +276,15 @@ html, body {
 }
 
 .log-site {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .log-gain {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 800;
   color: var(--accent-gold);
   white-space: nowrap;
@@ -484,8 +485,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(3, 8, 18, 0.58);
-  backdrop-filter: blur(4px);
+  background: rgba(3, 8, 18, 0.34);
   z-index: 30;
 }
 

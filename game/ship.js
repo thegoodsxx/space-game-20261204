@@ -295,17 +295,33 @@ export function drawShip(ctx, ship, time) {
   // Expanding scan pulse wave
   if (ship.scanWave.active) {
     ctx.save();
-    ctx.strokeStyle = `rgba(75, 228, 255, ${ship.scanWave.alpha * 0.9})`;
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = `rgba(75, 228, 255, ${ship.scanWave.alpha * 0.95})`;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.arc(ship.scanWave.x, ship.scanWave.y, ship.scanWave.radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = `rgba(255, 200, 87, ${ship.scanWave.alpha * 0.45})`;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = `rgba(255, 200, 87, ${ship.scanWave.alpha * 0.58})`;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(ship.scanWave.x, ship.scanWave.y, Math.max(8, ship.scanWave.radius - 16), 0, Math.PI * 2);
+    ctx.arc(ship.scanWave.x, ship.scanWave.y, Math.max(8, ship.scanWave.radius - 18), 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.strokeStyle = `rgba(75, 228, 255, ${ship.scanWave.alpha * 0.42})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + time * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(
+        ship.scanWave.x + Math.cos(a) * Math.max(12, ship.scanWave.radius - 28),
+        ship.scanWave.y + Math.sin(a) * Math.max(12, ship.scanWave.radius - 28)
+      );
+      ctx.lineTo(
+        ship.scanWave.x + Math.cos(a) * ship.scanWave.radius,
+        ship.scanWave.y + Math.sin(a) * ship.scanWave.radius
+      );
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -342,20 +358,22 @@ export function drawShip(ctx, ship, time) {
   // Ship silhouette (big, crisp, iconic)
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.angle);
+  ctx.scale(1.22, 1.22);
 
   // Thruster exhaust cones
   if (ship.thrustLevel > 0) {
-    const flameLen = (26 + Math.sin(time * 48) * 6) * ship.thrustLevel;
+    const flameLen = (32 + Math.sin(time * 48) * 7) * ship.thrustLevel;
     for (const offsetY of [-9, 9]) {
       const fg = ctx.createLinearGradient(-18, offsetY, -18 - flameLen, offsetY);
       fg.addColorStop(0, '#ffffff');
-      fg.addColorStop(0.35, ship.boosting ? '#4be4ff' : '#ffd166');
+      fg.addColorStop(0.32, ship.boosting ? '#4be4ff' : '#ffd166');
+      fg.addColorStop(0.75, 'rgba(255, 130, 45, 0.65)');
       fg.addColorStop(1, 'rgba(255, 120, 40, 0)');
       ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.moveTo(-18, offsetY - 4.5);
+      ctx.moveTo(-18, offsetY - 5);
       ctx.lineTo(-18 - flameLen, offsetY);
-      ctx.lineTo(-18, offsetY + 4.5);
+      ctx.lineTo(-18, offsetY + 5);
       ctx.closePath();
       ctx.fill();
     }

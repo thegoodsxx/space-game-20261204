@@ -500,28 +500,43 @@ export function drawSectorGrid(ctx, world, isOverview) {
   ctx.restore();
 }
 
-export function drawStarsAndCorona(ctx, world, ship, time) {
+export function drawStarsAndCorona(ctx, world, ship, time, isOverview = false) {
   for (const star of world.stars) {
     const pulse = 1 + 0.04 * Math.sin(time * 2.4 + star.x);
     const outerR = star.coronaRadius * pulse;
 
-    const halo = ctx.createRadialGradient(star.x, star.y, star.radius * 0.4, star.x, star.y, outerR * 1.15);
+    const halo = ctx.createRadialGradient(star.x, star.y, star.radius * 0.4, star.x, star.y, outerR * 1.18);
     halo.addColorStop(0, star.coreColor);
     halo.addColorStop(0.32, star.midColor);
     halo.addColorStop(0.65, star.glowColor);
     halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(star.x, star.y, outerR * 1.15, 0, Math.PI * 2);
+    ctx.arc(star.x, star.y, outerR * 1.18, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle rotating solar flare rays
+    ctx.save();
+    ctx.translate(star.x, star.y);
+    ctx.rotate(time * 0.12);
+    ctx.strokeStyle = star.glowColor;
+    ctx.lineWidth = 4;
+    for (let r = 0; r < 6; r++) {
+      const a = (r * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * star.radius * 0.9, Math.sin(a) * star.radius * 0.9);
+      ctx.lineTo(Math.cos(a) * star.radius * 1.6, Math.sin(a) * star.radius * 1.6);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Dashed fuel scoop perimeter
     ctx.save();
     ctx.setLineDash([12, 10]);
     const distToShip = ship ? Math.hypot(ship.x - star.x, ship.y - star.y) : 9999;
     const scoopingThis = distToShip <= star.coronaRadius;
-    ctx.strokeStyle = scoopingThis ? 'rgba(75, 228, 255, 0.9)' : 'rgba(255, 215, 110, 0.38)';
-    ctx.lineWidth = scoopingThis ? 3.5 : 2;
+    ctx.strokeStyle = scoopingThis ? 'rgba(75, 228, 255, 0.95)' : 'rgba(255, 215, 110, 0.48)';
+    ctx.lineWidth = scoopingThis ? 4 : isOverview ? 4.5 : 2.2;
     ctx.beginPath();
     ctx.arc(star.x, star.y, star.coronaRadius, 0, Math.PI * 2);
     ctx.stroke();
@@ -533,27 +548,29 @@ export function drawStarsAndCorona(ctx, world, ship, time) {
     ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255, 240, 185, 0.92)';
-    ctx.font = '700 13px ui-monospace, monospace';
+    const fontScale = isOverview ? 2.1 : 1;
+    ctx.fillStyle = 'rgba(255, 244, 196, 0.95)';
+    ctx.font = `800 ${Math.round(13 * fontScale)}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText(`${star.name.toUpperCase()} • SCOOP ZONE`, star.x, star.y + star.radius + 24);
+    const starLabel = isOverview ? `★ ${star.name.toUpperCase()}` : `${star.name.toUpperCase()} • SCOOP ZONE`;
+    ctx.fillText(starLabel, star.x, star.y + star.radius + (isOverview ? 18 * fontScale : 26));
   }
 }
 
-export function drawSolarStorms(ctx, world, time, telemetryUnlocked) {
+export function drawSolarStorms(ctx, world, time, telemetryUnlocked, isOverview = false) {
   for (const storm of world.storms) {
     ctx.save();
     const g = ctx.createRadialGradient(storm.x, storm.y, storm.radius * 0.12, storm.x, storm.y, storm.radius);
-    g.addColorStop(0, 'rgba(255, 76, 98, 0.34)');
-    g.addColorStop(0.55, 'rgba(249, 115, 22, 0.22)');
+    g.addColorStop(0, 'rgba(255, 76, 98, 0.4)');
+    g.addColorStop(0.55, 'rgba(249, 115, 22, 0.25)');
     g.addColorStop(1, 'rgba(249, 115, 22, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(storm.x, storm.y, storm.radius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(255, 104, 120, 0.65)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255, 104, 120, 0.78)';
+    ctx.lineWidth = isOverview ? 5 : 2.8;
     ctx.setLineDash([14, 9]);
     ctx.beginPath();
     ctx.arc(storm.x, storm.y, storm.radius, time * 0.4, time * 0.4 + Math.PI * 2);
@@ -564,10 +581,10 @@ export function drawSolarStorms(ctx, world, time, telemetryUnlocked) {
     for (let k = 0; k < 4; k++) {
       const a0 = time * 1.4 + k * (Math.PI * 0.5) + storm.phase;
       const r0 = storm.radius * (0.38 + 0.14 * Math.sin(time * 3 + k));
-      ctx.strokeStyle = 'rgba(255, 196, 112, 0.72)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 204, 122, 0.82)';
+      ctx.lineWidth = isOverview ? 4 : 2.2;
       ctx.beginPath();
-      ctx.arc(storm.x, storm.y, r0, a0, a0 + 0.85);
+      ctx.arc(storm.x, storm.y, r0, a0, a0 + 0.9);
       ctx.stroke();
     }
 
@@ -575,34 +592,48 @@ export function drawSolarStorms(ctx, world, time, telemetryUnlocked) {
       const speed = Math.hypot(storm.vx, storm.vy) || 1;
       const nx = storm.vx / speed;
       const ny = storm.vy / speed;
-      const ax = storm.x + nx * (storm.radius + 45);
-      const ay = storm.y + ny * (storm.radius + 45);
+      const ax = storm.x + nx * (storm.radius + (isOverview ? 75 : 48));
+      const ay = storm.y + ny * (storm.radius + (isOverview ? 75 : 48));
       ctx.strokeStyle = '#ff8593';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = isOverview ? 6 : 3;
       ctx.beginPath();
-      ctx.moveTo(storm.x + nx * storm.radius * 0.5, storm.y + ny * storm.radius * 0.5);
+      ctx.moveTo(storm.x + nx * storm.radius * 0.55, storm.y + ny * storm.radius * 0.55);
       ctx.lineTo(ax, ay);
       ctx.stroke();
+
+      ctx.save();
+      ctx.fillStyle = '#ff8593';
+      ctx.translate(ax, ay);
+      ctx.rotate(Math.atan2(ny, nx));
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.lineTo(-8, -7);
+      ctx.lineTo(-8, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
-    ctx.fillStyle = '#ffb4bd';
-    ctx.font = '800 13px ui-monospace, monospace';
+    const fontScale = isOverview ? 2.4 : 1;
+    ctx.fillStyle = '#ffc2ca';
+    ctx.font = `800 ${Math.round(13 * fontScale)}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText(`⚡ SOLAR STORM`, storm.x, storm.y - storm.radius - 10);
+    ctx.fillText('⚡ SOLAR STORM', storm.x, storm.y - storm.radius - 12 * fontScale);
     ctx.restore();
   }
 }
 
-function drawPlanetSurface(ctx, site, time) {
-  const { x, y, radius, primary, secondary, visual } = site;
+function drawPlanetSurface(ctx, site, time, drawScale = 1) {
+  const { x, y, primary, secondary, visual } = site;
+  const radius = site.radius * drawScale;
 
   // Atmospheric glow
-  const atmo = ctx.createRadialGradient(x, y, radius * 0.7, x, y, radius * 1.55);
-  atmo.addColorStop(0, `${primary}55`);
+  const atmo = ctx.createRadialGradient(x, y, radius * 0.7, x, y, radius * 1.65);
+  atmo.addColorStop(0, `${primary}66`);
   atmo.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = atmo;
   ctx.beginPath();
-  ctx.arc(x, y, radius * 1.55, 0, Math.PI * 2);
+  ctx.arc(x, y, radius * 1.65, 0, Math.PI * 2);
   ctx.fill();
 
   if (visual === 'ringed' || visual === 'halo') {
@@ -610,7 +641,7 @@ function drawPlanetSurface(ctx, site, time) {
     ctx.translate(x, y);
     ctx.rotate(site.ringTilt);
     ctx.strokeStyle = site.ringColor || 'rgba(255, 255, 255, 0.6)';
-    ctx.lineWidth = visual === 'halo' ? 6 : 7;
+    ctx.lineWidth = (visual === 'halo' ? 6 : 7) * drawScale;
     ctx.beginPath();
     ctx.ellipse(0, 0, radius * 1.9, radius * 0.52, 0, Math.PI, Math.PI * 2);
     ctx.stroke();
@@ -618,15 +649,14 @@ function drawPlanetSurface(ctx, site, time) {
   }
 
   if (visual === 'depot') {
-    // Orbital station solar arrays
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(time * 0.12 + site.patternSeed);
     ctx.fillStyle = '#1e3a8a';
     ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 2;
-    ctx.fillRect(-radius * 1.65, -8, radius * 3.3, 16);
-    ctx.strokeRect(-radius * 1.65, -8, radius * 3.3, 16);
+    ctx.lineWidth = 2 * drawScale;
+    ctx.fillRect(-radius * 1.65, -8 * drawScale, radius * 3.3, 16 * drawScale);
+    ctx.strokeRect(-radius * 1.65, -8 * drawScale, radius * 3.3, 16 * drawScale);
     ctx.restore();
   }
 
@@ -646,29 +676,39 @@ function drawPlanetSurface(ctx, site, time) {
   ctx.clip();
 
   if (visual === 'gas' || visual === 'ringed' || visual === 'ocean') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     for (let b = -2; b <= 2; b++) {
       ctx.fillRect(x - radius, y + b * (radius * 0.34), radius * 2, radius * 0.15);
     }
   } else if (visual === 'volcanic') {
     ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.6 * drawScale;
     ctx.beginPath();
-    ctx.moveTo(x - radius * 0.6, y - radius * 0.2);
-    ctx.lineTo(x - radius * 0.1, y + radius * 0.15);
-    ctx.lineTo(x + radius * 0.5, y - radius * 0.3);
+    ctx.moveTo(x - radius * 0.62, y - radius * 0.2);
+    ctx.lineTo(x - radius * 0.1, y + radius * 0.18);
+    ctx.lineTo(x + radius * 0.52, y - radius * 0.28);
     ctx.stroke();
-  } else if (visual === 'crystal' || visual === 'relic') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+    ctx.fillStyle = 'rgba(255, 130, 60, 0.35)';
     ctx.beginPath();
-    ctx.moveTo(x - 10, y - radius * 0.7);
-    ctx.lineTo(x + 4, y - radius * 0.1);
-    ctx.lineTo(x - 18, y + radius * 0.3);
+    ctx.arc(x + radius * 0.22, y + radius * 0.26, radius * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (visual === 'desert' || visual === 'ice') {
+    ctx.fillStyle = visual === 'ice' ? 'rgba(255, 255, 255, 0.24)' : 'rgba(69, 26, 3, 0.35)';
+    ctx.beginPath();
+    ctx.arc(x - radius * 0.28, y - radius * 0.14, radius * 0.22, 0, Math.PI * 2);
+    ctx.arc(x + radius * 0.32, y + radius * 0.24, radius * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (visual === 'crystal' || visual === 'relic') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.beginPath();
+    ctx.moveTo(x - 10 * drawScale, y - radius * 0.72);
+    ctx.lineTo(x + 6 * drawScale, y - radius * 0.08);
+    ctx.lineTo(x - 18 * drawScale, y + radius * 0.32);
     ctx.closePath();
     ctx.fill();
   } else if (visual === 'depot' || visual === 'station' || visual === 'vault') {
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+    ctx.lineWidth = 2 * drawScale;
     ctx.beginPath();
     ctx.arc(x, y, radius * 0.56, 0, Math.PI * 2);
     ctx.stroke();
@@ -679,25 +719,40 @@ function drawPlanetSurface(ctx, site, time) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(site.ringTilt);
-    ctx.strokeStyle = site.ringColor || 'rgba(255, 255, 255, 0.7)';
-    ctx.lineWidth = visual === 'halo' ? 6 : 7;
+    ctx.strokeStyle = site.ringColor || 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = (visual === 'halo' ? 6 : 7) * drawScale;
     ctx.beginPath();
     ctx.ellipse(0, 0, radius * 1.9, radius * 0.52, 0, 0, Math.PI);
     ctx.stroke();
     ctx.restore();
   }
 
+  // Orbiting mini-moon for gas / ringed worlds
+  if (visual === 'ringed' || visual === 'gas') {
+    const moonA = time * 0.65 + site.patternSeed;
+    const mx = x + Math.cos(moonA) * radius * 1.65;
+    const my = y + Math.sin(moonA) * radius * 0.95;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(mx, my, 4.2 * drawScale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   // Crisp rim outline for miniature readability
-  ctx.strokeStyle = site.surveyed ? '#4ade80' : site.scanned ? '#4be4ff' : 'rgba(255, 255, 255, 0.42)';
-  ctx.lineWidth = site.surveyed || site.scanned ? 3 : 1.8;
+  ctx.strokeStyle = site.surveyed ? '#4ade80' : site.scanned ? '#4be4ff' : 'rgba(255, 255, 255, 0.5)';
+  ctx.lineWidth = (site.surveyed || site.scanned ? 3.2 : 2) * drawScale;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
 }
 
 export function drawPlanets(ctx, world, ship, selectedId, hoveredId, time, isOverview) {
+  const drawScale = isOverview ? 1.45 : 1;
+  const labelScale = isOverview ? 2.65 : 1;
+
   for (const site of world.sites) {
-    drawPlanetSurface(ctx, site, time);
+    const r = site.radius * drawScale;
+    drawPlanetSurface(ctx, site, time, drawScale);
 
     const isSelected = site.id === selectedId;
     const isHovered = site.id === hoveredId;
@@ -706,32 +761,47 @@ export function drawPlanets(ctx, world, ship, selectedId, hoveredId, time, isOve
       const p = 1 - site.echoPulse;
       ctx.save();
       ctx.strokeStyle = `rgba(75, 228, 255, ${site.echoPulse})`;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 4.5 * drawScale;
       ctx.beginPath();
-      ctx.arc(site.x, site.y, site.radius + 10 + p * 65, 0, Math.PI * 2);
+      ctx.arc(site.x, site.y, r + (10 + p * 68) * drawScale, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (!isOverview) {
+        const badgeText = site.upgrade ? `SIGNAL LOCKED • ${site.upgrade.label}` : `SIGNAL LOCKED • +${site.cores} CORES`;
+        ctx.font = '800 12px ui-monospace, monospace';
+        const bw = ctx.measureText(badgeText).width + 18;
+        ctx.fillStyle = 'rgba(8, 28, 46, 0.92)';
+        ctx.strokeStyle = '#4be4ff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(site.x - bw * 0.5, site.y - r - 40, bw, 24, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#8ef5ff';
+        ctx.textAlign = 'center';
+        ctx.fillText(badgeText, site.x, site.y - r - 24);
+      }
       ctx.restore();
     }
 
     if (isSelected || isHovered) {
       ctx.save();
       ctx.strokeStyle = isSelected ? '#ffc857' : '#4be4ff';
-      ctx.lineWidth = isOverview ? 5 : 2.5;
+      ctx.lineWidth = isOverview ? 6 : 2.8;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
-      ctx.arc(site.x, site.y, site.radius + 14 + Math.sin(time * 4) * 3, 0, Math.PI * 2);
+      ctx.arc(site.x, site.y, r + (14 + Math.sin(time * 4) * 3) * drawScale, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
     // Labels
     ctx.save();
-    const labelScale = isOverview ? 1.85 : 1;
     ctx.font = `800 ${Math.round(13 * labelScale)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
-    const labelY = site.y + site.radius + (isOverview ? 36 : 22);
+    const labelY = site.y + r + 22 * labelScale;
 
-    ctx.fillStyle = 'rgba(4, 9, 20, 0.8)';
+    ctx.fillStyle = 'rgba(4, 9, 20, 0.86)';
     const textW = ctx.measureText(site.name).width + 14 * labelScale;
     const pillH = 20 * labelScale;
     ctx.beginPath();
@@ -741,7 +811,6 @@ export function drawPlanets(ctx, world, ship, selectedId, hoveredId, time, isOve
     ctx.fillStyle = site.surveyed ? '#86efac' : site.scanned ? '#67e8f9' : '#f8fafc';
     ctx.fillText(site.name, site.x, labelY);
 
-    // Status sub-tag
     ctx.font = `700 ${Math.round(10 * labelScale)}px ui-monospace, monospace`;
     const tag = site.surveyed
       ? '✓ LOGGED'
@@ -761,12 +830,11 @@ export function drawRouteGuidance(ctx, world, ship, targetSite, isOverview) {
   ctx.save();
 
   if (isOverview) {
-    // Fuel range estimate ring around ship
-    const maxRange = Math.max(120, ship.fuel * 32 / Math.max(0.5, ship.burnRateMult));
-    ctx.strokeStyle = ship.fuel > 25 ? 'rgba(255, 200, 87, 0.45)' : 'rgba(255, 92, 108, 0.65)';
-    ctx.fillStyle = 'rgba(255, 200, 87, 0.045)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([16, 12]);
+    const maxRange = Math.min(760, Math.max(160, (ship.fuel * 9.5) / Math.max(0.5, ship.burnRateMult)));
+    ctx.strokeStyle = ship.fuel > 25 ? 'rgba(255, 200, 87, 0.68)' : 'rgba(255, 92, 108, 0.8)';
+    ctx.fillStyle = 'rgba(255, 200, 87, 0.055)';
+    ctx.lineWidth = 4.5;
+    ctx.setLineDash([18, 12]);
     ctx.beginPath();
     ctx.arc(ship.x, ship.y, maxRange, 0, Math.PI * 2);
     ctx.fill();
@@ -774,30 +842,28 @@ export function drawRouteGuidance(ctx, world, ship, targetSite, isOverview) {
     ctx.setLineDash([]);
 
     ctx.fillStyle = '#ffd166';
-    ctx.font = '800 24px ui-monospace, monospace';
+    ctx.font = '800 32px ui-monospace, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('FUEL SAFE RANGE', ship.x, ship.y - maxRange - 18);
   }
 
   if (targetSite) {
-    ctx.strokeStyle = 'rgba(255, 200, 87, 0.72)';
-    ctx.lineWidth = isOverview ? 4 : 2;
-    ctx.setLineDash([12, 10]);
+    ctx.strokeStyle = 'rgba(255, 200, 87, 0.8)';
+    ctx.lineWidth = isOverview ? 5 : 2.2;
+    ctx.setLineDash([14, 10]);
     ctx.beginPath();
     ctx.moveTo(ship.x, ship.y);
     ctx.lineTo(targetSite.x, targetSite.y);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // In overview, also preview a secondary leg to nearest unlogged site or depot
     if (isOverview) {
-      const nextHop = world.sites.find(
-        (s) => !s.surveyed && s.id !== targetSite.id && s.tier !== 'inner'
-      );
+      const nextHop = world.sites.find((s) => !s.surveyed && s.id !== targetSite.id && s.tier === 'rim')
+        || world.sites.find((s) => !s.surveyed && s.id !== targetSite.id && s.tier === 'outer');
       if (nextHop) {
-        ctx.strokeStyle = 'rgba(75, 228, 255, 0.42)';
-        ctx.lineWidth = 3;
-        ctx.setLineDash([8, 12]);
+        ctx.strokeStyle = 'rgba(75, 228, 255, 0.52)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 14]);
         ctx.beginPath();
         ctx.moveTo(targetSite.x, targetSite.y);
         ctx.lineTo(nextHop.x, nextHop.y);
