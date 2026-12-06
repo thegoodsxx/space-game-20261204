@@ -1,5 +1,9 @@
 # STARWARD DRIFT
 
+[![make.fun competition](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![make.fun rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/thegoodsxx/space-game-20261204/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+[![make.fun reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/thegoodsxx/space-game-20261204/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200)
+
 **STARWARD DRIFT** is an offline 2D Canvas space exploration game built for the make.fun competition (`best-space-exploration-game-20261204-1200`).
 
 Explore a seeded 14-site star sector aboard the survey corvette *SSV Wanderer*. Manage thruster drift physics, fuel reserves, hull integrity, and solar storm hazards while charting planets, derelict observatories, fuel depots, and ancient monoliths.
