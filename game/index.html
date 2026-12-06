@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARWARD DRIFT — Deep Space Survey</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="space-canvas"></canvas>
+
+    <aside id="hud-telemetry" class="hud-panel" aria-label="Ship Telemetry">
+      <div class="hud-title-row">
+        <span class="game-brand">STARWARD DRIFT</span>
+        <span id="sector-badge" class="pill-badge">SECTOR 01</span>
+      </div>
+
+      <div class="gauge-block">
+        <div class="gauge-header">
+          <span class="gauge-label">FUEL</span>
+          <span id="fuel-value" class="gauge-number">100%</span>
+        </div>
+        <div class="gauge-track">
+          <div id="fuel-bar" class="gauge-fill fuel-fill"></div>
+        </div>
+      </div>
+
+      <div class="gauge-block">
+        <div class="gauge-header">
+          <span class="gauge-label">HULL</span>
+          <span id="hull-value" class="gauge-number">100%</span>
+        </div>
+        <div class="gauge-track">
+          <div id="hull-bar" class="gauge-fill hull-fill"></div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-cell">
+          <span class="stat-label">DATA CORES</span>
+          <span id="cores-value" class="stat-figure accent-gold">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">SURVEYED</span>
+          <span id="sites-value" class="stat-figure accent-cyan">0 / 14</span>
+        </div>
+      </div>
+
+      <div id="upgrades-row" class="upgrades-row"></div>
+      <div id="status-alert" class="status-alert hidden"></div>
+    </aside>
+
+    <aside id="hud-log" class="hud-panel" aria-label="Discovery Log">
+      <div class="hud-title-row">
+        <span class="panel-heading">DISCOVERY LOG</span>
+        <span id="score-badge" class="pill-badge gold-badge">SCORE 0</span>
+      </div>
+      <ul id="log-list" class="log-list"></ul>
+    </aside>
+
+    <div id="discovery-toast" class="discovery-toast hidden" role="status">
+      <div class="toast-kicker">DISCOVERY LOGGED</div>
+      <div id="toast-title" class="toast-title"></div>
+      <div id="toast-body" class="toast-body"></div>
+      <div id="toast-reward" class="toast-reward"></div>
+    </div>
+
+    <div id="hud-minimap" class="hud-panel" aria-label="Sector Radar">
+      <div class="minimap-header">
+        <span class="panel-heading">SECTOR RADAR</span>
+        <span id="speed-value" class="mini-mono">0 m/s</span>
+      </div>
+      <canvas id="minimap-canvas" width="192" height="136"></canvas>
+    </div>
+
+    <div id="hud-target-bar" class="hud-panel target-bar">
+      <div class="target-info">
+        <span class="target-kicker">TARGET</span>
+        <span id="target-name" class="target-name">Select a site</span>
+        <span id="target-meta" class="target-meta">Click a planet or press TAB</span>
+      </div>
+      <div class="action-buttons">
+        <button id="btn-scan" class="hud-btn primary" type="button">SCAN [SPACE]</button>
+        <button id="btn-survey" class="hud-btn accent" type="button">SURVEY [F]</button>
+        <button id="btn-map" class="hud-btn" type="button">STAR MAP [M]</button>
+        <button id="btn-audio" class="hud-btn icon-btn" type="button" title="Toggle Synth Audio">SFX ON</button>
+      </div>
+      <div class="controls-hint">
+        WASD / Arrows: Thrust &amp; Drift &bull; SHIFT: Boost &bull; SPACE: Scan &bull; F: Survey &bull; M: Map
+      </div>
+    </div>
+
+    <div id="planet-tooltip" class="planet-tooltip hidden"></div>
+
+    <div id="end-overlay" class="end-overlay hidden" role="dialog" aria-modal="true">
+      <div class="end-card">
+        <div id="end-kicker" class="end-kicker">MISSION DEBRIEF</div>
+        <h1 id="end-title" class="end-title">SURVEY COMPLETE</h1>
+        <p id="end-subtitle" class="end-subtitle"></p>
+        <div id="end-metrics" class="end-metrics"></div>
+        <div id="end-highlights" class="end-highlights"></div>
+        <button id="btn-restart" class="restart-btn" type="button">LAUNCH NEW SURVEY [R]</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
